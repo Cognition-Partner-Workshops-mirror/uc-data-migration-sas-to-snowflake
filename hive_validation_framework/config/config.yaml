@@ -1,0 +1,134 @@
+# ============================================================================
+# Hive Validation Framework - Configuration
+# ============================================================================
+# This file defines all validation parameters including Beeline connection
+# details, source/target table mappings, and validation rules.
+# Do NOT hardcode credentials here - use environment variables or keytab files.
+# ============================================================================
+
+# Beeline connection settings
+beeline:
+  # JDBC connection string for HiveServer2
+  jdbc_url: "jdbc:hive2://${HIVE_HOST}:${HIVE_PORT}/${HIVE_DATABASE};principal=${HIVE_PRINCIPAL}"
+  # Authentication method: kerberos, ldap, or none
+  auth_method: "kerberos"
+  # Path to Kerberos keytab file (used when auth_method is kerberos)
+  keytab_path: "/etc/security/keytabs/${USER}.keytab"
+  # Kerberos principal (used when auth_method is kerberos)
+  principal: "${KERBEROS_PRINCIPAL}"
+  # Beeline binary path
+  beeline_path: "/usr/bin/beeline"
+  # Connection timeout in seconds
+  connection_timeout: 60
+  # Query execution timeout in seconds
+  query_timeout: 3600
+
+# Validation table pairs - define source and target tables to compare
+validations:
+  - name: "customer_table_validation"
+    source:
+      database: "source_db"
+      table: "customers"
+      # Optional filter clause applied during comparison
+      filter: "load_date = '${RUN_DATE}'"
+    target:
+      database: "target_db"
+      table: "customers_migrated"
+      filter: "load_date = '${RUN_DATE}'"
+    # Primary key columns used for key-level matching
+    key_columns:
+      - "customer_id"
+    # Columns to compare for value mismatches
+    compare_columns:
+      - "first_name"
+      - "last_name"
+      - "email"
+      - "phone_number"
+      - "account_status"
+      - "created_date"
+    # Columns to exclude from comparison (e.g., audit columns)
+    exclude_columns:
+      - "etl_load_timestamp"
+      - "etl_batch_id"
+    # Tolerance settings for numeric comparisons
+    numeric_tolerance: 0.01
+    # Whether to perform case-insensitive string comparison
+    case_insensitive: false
+
+  - name: "transaction_table_validation"
+    source:
+      database: "source_db"
+      table: "transactions"
+      filter: "txn_date >= '${START_DATE}' AND txn_date <= '${END_DATE}'"
+    target:
+      database: "target_db"
+      table: "transactions_migrated"
+      filter: "txn_date >= '${START_DATE}' AND txn_date <= '${END_DATE}'"
+    key_columns:
+      - "transaction_id"
+      - "account_id"
+    compare_columns:
+      - "txn_amount"
+      - "txn_type"
+      - "txn_status"
+      - "merchant_name"
+      - "currency_code"
+    exclude_columns:
+      - "etl_load_timestamp"
+    numeric_tolerance: 0.001
+    case_insensitive: true
+
+# Retry configuration for transient failures
+retry:
+  # Maximum number of retry attempts
+  max_retries: 3
+  # Initial delay between retries in seconds
+  retry_delay: 10
+  # Backoff multiplier (exponential backoff)
+  backoff_factor: 2
+  # List of error patterns that trigger a retry
+  retryable_errors:
+    - "Connection refused"
+    - "TTransportException"
+    - "GSS initiate failed"
+    - "Unable to connect"
+    - "SocketTimeoutException"
+
+# Logging configuration
+logging:
+  # Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: "INFO"
+  # Directory for log files
+  log_dir: "logs"
+  # Log file name pattern (supports date formatting)
+  log_file_pattern: "validation_{date}.log"
+  # Maximum log file size in MB before rotation
+  max_file_size_mb: 50
+  # Number of backup log files to retain
+  backup_count: 10
+
+# Report configuration
+reporting:
+  # Directory for output reports
+  output_dir: "reports"
+  # Report file name pattern
+  report_file_pattern: "validation_report_{validation_name}_{timestamp}.xlsx"
+  # Maximum rows to include in mismatch detail sheets
+  max_mismatch_rows: 100000
+  # Whether to include summary statistics sheet
+  include_summary: true
+  # Whether to include sample data in reports
+  include_samples: true
+  # Number of sample rows to include
+  sample_size: 100
+
+# Environment variable mappings (resolved at runtime)
+environment:
+  HIVE_HOST: "${HIVE_HOST}"
+  HIVE_PORT: "${HIVE_PORT:-10000}"
+  HIVE_DATABASE: "${HIVE_DATABASE:-default}"
+  HIVE_PRINCIPAL: "${HIVE_PRINCIPAL}"
+  KERBEROS_PRINCIPAL: "${KERBEROS_PRINCIPAL}"
+  RUN_DATE: "${RUN_DATE}"
+  START_DATE: "${START_DATE}"
+  END_DATE: "${END_DATE}"
