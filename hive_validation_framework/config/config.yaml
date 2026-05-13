@@ -25,58 +25,33 @@ beeline:
 
 # Validation table pairs - define source and target tables to compare
 validations:
-  - name: "customer_table_validation"
+  - name: "finance_customer_validation"
     source:
-      database: "source_db"
-      table: "customers"
-      # Optional filter clause applied during comparison
-      filter: "load_date = '${RUN_DATE}'"
+      database: "finance_db"
+      table: "source_customer"
+      # Optional filter clause applied during comparison (leave empty for full table)
+      filter: ""
     target:
-      database: "target_db"
-      table: "customers_migrated"
-      filter: "load_date = '${RUN_DATE}'"
+      database: "finance_db"
+      table: "target_customer"
+      filter: ""
     # Primary key columns used for key-level matching
     key_columns:
       - "customer_id"
+      - "account_id"
     # Columns to compare for value mismatches
     compare_columns:
-      - "first_name"
-      - "last_name"
-      - "email"
-      - "phone_number"
-      - "account_status"
-      - "created_date"
+      - "customer_id"
+      - "account_id"
+      - "amount"
+      - "status"
+      - "txn_date"
     # Columns to exclude from comparison (e.g., audit columns)
-    exclude_columns:
-      - "etl_load_timestamp"
-      - "etl_batch_id"
+    exclude_columns: []
     # Tolerance settings for numeric comparisons
     numeric_tolerance: 0.01
     # Whether to perform case-insensitive string comparison
     case_insensitive: false
-
-  - name: "transaction_table_validation"
-    source:
-      database: "source_db"
-      table: "transactions"
-      filter: "txn_date >= '${START_DATE}' AND txn_date <= '${END_DATE}'"
-    target:
-      database: "target_db"
-      table: "transactions_migrated"
-      filter: "txn_date >= '${START_DATE}' AND txn_date <= '${END_DATE}'"
-    key_columns:
-      - "transaction_id"
-      - "account_id"
-    compare_columns:
-      - "txn_amount"
-      - "txn_type"
-      - "txn_status"
-      - "merchant_name"
-      - "currency_code"
-    exclude_columns:
-      - "etl_load_timestamp"
-    numeric_tolerance: 0.001
-    case_insensitive: true
 
 # Retry configuration for transient failures
 retry:
@@ -126,9 +101,6 @@ reporting:
 environment:
   HIVE_HOST: "${HIVE_HOST}"
   HIVE_PORT: "${HIVE_PORT:-10000}"
-  HIVE_DATABASE: "${HIVE_DATABASE:-default}"
+  HIVE_DATABASE: "${HIVE_DATABASE:-finance_db}"
   HIVE_PRINCIPAL: "${HIVE_PRINCIPAL}"
   KERBEROS_PRINCIPAL: "${KERBEROS_PRINCIPAL}"
-  RUN_DATE: "${RUN_DATE}"
-  START_DATE: "${START_DATE}"
-  END_DATE: "${END_DATE}"
