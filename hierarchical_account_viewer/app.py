@@ -120,11 +120,11 @@ def render_row(account, depth, children_map, df):
     # Compute balance (aggregated for parents, direct for leaves)
     balance = get_subtree_balance(account, children_map, df)
 
-    # Build toggle indicator
+    # Build toggle indicator — ➕/➖ icons for expandable nodes, no icon for leaves
     if has_children:
-        toggle = "▼" if is_expanded else "▶"
+        toggle = "➖" if is_expanded else "➕"
     else:
-        toggle = "\u00A0\u00A0"  # Non-breaking spaces as placeholder for alignment
+        toggle = ""  # Leaf rows show no icon
 
     # Render the row using columns layout
     cols = st.columns([3, 2])
@@ -133,15 +133,16 @@ def render_row(account, depth, children_map, df):
         # Indented account name with toggle using inline HTML/CSS
         indent_px = depth * 30
         if has_children:
-            # Render clickable toggle button for parent accounts
+            # Render clickable toggle icon (➕/➖) with HTML for parent accounts
+            icon = "&#x2796;" if is_expanded else "&#x2795;"
             st.markdown(
-                f'<span style="padding-left:{indent_px}px">'
-                f"{toggle} <strong>{account}</strong></span>",
+                f'<span style="padding-left:{indent_px}px; cursor:pointer;">'
+                f"{icon} <strong>{account}</strong></span>",
                 unsafe_allow_html=True,
             )
-            # Toggle button to expand/collapse children
+            # Toggle button to expand/collapse children using ➕/➖ label
             if st.button(
-                f"{'Collapse' if is_expanded else 'Expand'} {account}",
+                f"{toggle} {account}",
                 key=f"toggle_{account}",
             ):
                 if is_expanded:
@@ -150,10 +151,10 @@ def render_row(account, depth, children_map, df):
                     st.session_state.expanded.add(account)
                 st.rerun()
         else:
-            # Leaf node — no toggle, just indented name
+            # Leaf node — no icon, just indented text
             st.markdown(
                 f'<span style="padding-left:{indent_px}px">'
-                f"{toggle} {account}</span>",
+                f"{account}</span>",
                 unsafe_allow_html=True,
             )
 
